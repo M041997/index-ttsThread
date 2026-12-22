@@ -16,6 +16,7 @@ os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import argparse
 import hashlib
 import random
+import re
 import sys
 import time
 
@@ -48,6 +49,19 @@ from indextts.utils.model_download import ensure_models_available
 
 SR = 22050
 W2V_LAYER = 17  # the only hidden state IndexTTS2 reads
+
+
+class ContractionNormalizer(TextNormalizer):
+    """Keeps English contractions. Upstream turns "I'm" into "I am" and "it's" into "it is".
+
+    Its rules only match a straight apostrophe, and it straightens curly ones at the end,
+    so a curly apostrophe carries the contraction through unchanged.
+    """
+
+    def normalize(self, text):
+        if not self.use_chinese(text):
+            text = re.sub(r"(?<=[A-Za-z])'(?=(?:m|re|s)\b)", "\u2019", text, flags=re.IGNORECASE)
+        return super().normalize(text)
 
 
 class QuantConv1D(nn.Module):
@@ -183,7 +197,7 @@ class LeanIndexTTS2:
         self._load_s2mel()
         self._load_vocoder()
 
-        self.normalizer = TextNormalizer(enable_glossary=True)
+        self.normalizer = ContractionNormalizer(enable_glossary=True)
         self.normalizer.load()
         self.tokenizer = TextTokenizer(os.path.join(model_dir, self.cfg.dataset["bpe_model"]), self.normalizer)
         glossary = os.path.join(model_dir, "glossary.yaml")

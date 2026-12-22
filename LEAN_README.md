@@ -26,6 +26,7 @@ The first run downloads a few more models (about 3 GB) into `checkpoints/hf_cach
     tts.infer("voice.wav", "Text to say.", "out.wav")
 
 `infer()` takes the same arguments as upstream `IndexTTS2.infer()`, except streaming.
+English contractions are spoken as written. Upstream expands some of them ("I'm" to "I am").
 Only clone voices you have permission to use.
 
 ## Results
